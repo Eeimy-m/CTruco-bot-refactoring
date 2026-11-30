@@ -129,7 +129,7 @@ public class RefactorMePleaseBot implements BotServiceProvider {
 
         HandStrength handStrength = getPowerRankFirstRound(hand, vira);
 
-        if (isPair(intel)) return 0;
+        if (hasTwoManilhas(intel)) return 0;
 
         if (!rounds.isEmpty()) {
             if (rounds.get(0).equals(GameIntel.RoundResult.WON)) {
@@ -174,11 +174,9 @@ public class RefactorMePleaseBot implements BotServiceProvider {
     }
 
     private int getHandPower(List<TrucoCard> hand, TrucoCard vira) {
-        int power = 0;
-        for (TrucoCard card : hand) {
-            power += card.relativeValue(vira);
-        }
-        return power;
+        return hand.stream()
+                .mapToInt(card -> card.relativeValue(vira))
+                .sum();
     }
 
 
@@ -210,7 +208,7 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         }
     }
 
-    private boolean isPair(GameIntel intel) {
+    private boolean hasTwoManilhas(GameIntel intel) {
         long pairCount = intel.getCards().stream()
                 .filter(card -> card.isManilha(intel.getVira()))
                 .count();
@@ -219,20 +217,11 @@ public class RefactorMePleaseBot implements BotServiceProvider {
     }
 
     public boolean hasCopasAndZap(List<TrucoCard> hand, TrucoCard vira) {
-        boolean hasCopas = false;
-        boolean hasZap = false;
+        boolean hasCopas = hand.stream()
+                .anyMatch(card -> card.isCopas(vira));
 
-        for (TrucoCard card : hand) {
-            if (card.isCopas(vira)) {
-                hasCopas = true;
-            } else if (card.isZap(vira)) {
-                hasZap = true;
-            }
-
-            if (hasCopas && hasZap) {
-                break;
-            }
-        }
+        boolean hasZap = hand.stream()
+                .anyMatch(card -> card.isZap(vira));
 
         return hasCopas && hasZap;
     }
