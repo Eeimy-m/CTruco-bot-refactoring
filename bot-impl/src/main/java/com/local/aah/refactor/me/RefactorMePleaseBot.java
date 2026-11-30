@@ -10,10 +10,13 @@ import java.util.Comparator;
 import java.util.List;
 
 public class RefactorMePleaseBot implements BotServiceProvider {
+    private static final int MAO_DE_ONZE = 11;
+    private static final int MAX_HAND_POINTS = 12;
+    private static final int RELATIVE_VALUE_THRESHOLD = 8;
 
     @Override
     public boolean getMaoDeOnzeResponse(GameIntel intel) {
-        if (intel.getOpponentScore() == 11) {
+        if (intel.getOpponentScore() == MAO_DE_ONZE) {
             return true;
         }
         int handPowerRank = getPowerRankFirstRound(
@@ -25,15 +28,13 @@ public class RefactorMePleaseBot implements BotServiceProvider {
 
     @Override
     public boolean decideIfRaises(GameIntel intel) {
-        final int elevenHandPoints = 11;
-        final int maxHandPoints = 12;
         List<GameIntel.RoundResult> rounds = intel.getRoundResults();
         TrucoCard vira = intel.getVira();
         List<TrucoCard> hand = intel.getCards();
 
-        if (intel.getScore() == elevenHandPoints ||
-                intel.getOpponentScore() == elevenHandPoints ||
-                intel.getHandPoints() == maxHandPoints) {
+        if (intel.getScore() == MAO_DE_ONZE ||
+                intel.getOpponentScore() == MAO_DE_ONZE ||
+                intel.getHandPoints() == MAX_HAND_POINTS) {
             return false;
         }
 
@@ -92,7 +93,7 @@ public class RefactorMePleaseBot implements BotServiceProvider {
             TrucoCard weakestCardInHand = getWeakestCardInHand(intel, vira);
 
             if (strongestCardInHand.compareValueTo(opponentCard, vira) > 0) {
-                if (opponentCard.relativeValue(vira) < 8) {
+                if (opponentCard.relativeValue(vira) < RELATIVE_VALUE_THRESHOLD) {
                     return CardToPlay.of(weakestCapableOfWin(opponentCard, vira, hand));
                 }
                 return CardToPlay.of(strongestCardInHand);
