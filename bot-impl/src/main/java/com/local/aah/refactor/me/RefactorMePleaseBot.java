@@ -63,7 +63,7 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         }
 
         if (intel.getOpponentCard().isPresent()) {
-            TrucoCard opponentCard = intel.getOpponentCard().get();
+            TrucoCard opponentCard = intel.getOpponentCard().orElseThrow();
             TrucoCard strongestCardInHand = getStrongestCardInHand(intel, vira);
             TrucoCard weakestCardInHand = getWeakestCardInHand(intel, vira);
 
@@ -107,12 +107,14 @@ public class RefactorMePleaseBot implements BotServiceProvider {
     }
 
     private boolean opponentCardIsHiddenOrZap(GameIntel intel) {
-        if (intel.getOpponentCard().isPresent()) {
-            TrucoCard opponentCard = intel.getOpponentCard().get();
-            TrucoCard vira = intel.getVira();
-            return opponentCard.getRank().equals(CardRank.HIDDEN) || opponentCard.isZap(vira);
-        }
-        return false;
+        TrucoCard vira = intel.getVira();
+
+        return intel.getOpponentCard()
+                .map(opponentCard ->
+                        opponentCard.getRank().equals(CardRank.HIDDEN) ||
+                                opponentCard.isZap(vira)
+                )
+                .orElse(false);
     }
 
 
