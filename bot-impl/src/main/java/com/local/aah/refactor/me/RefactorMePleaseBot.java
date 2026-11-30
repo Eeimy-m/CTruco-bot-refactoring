@@ -26,15 +26,19 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         return handStrength == HandStrength.GOOD || handStrength == HandStrength.EXCELLENT;
     }
 
+    private boolean cannotRaise(GameIntel intel) {
+        return intel.getScore() == MAO_DE_ONZE ||
+                intel.getOpponentScore() == MAO_DE_ONZE ||
+                intel.getHandPoints() == MAX_HAND_POINTS;
+    }
+
     @Override
     public boolean decideIfRaises(GameIntel intel) {
         List<GameIntel.RoundResult> rounds = intel.getRoundResults();
         TrucoCard vira = intel.getVira();
         List<TrucoCard> hand = intel.getCards();
 
-        if (intel.getScore() == MAO_DE_ONZE ||
-                intel.getOpponentScore() == MAO_DE_ONZE ||
-                intel.getHandPoints() == MAX_HAND_POINTS) {
+        if (cannotRaise(intel)) {
             return false;
         }
 
