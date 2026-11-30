@@ -62,21 +62,24 @@ public class RefactorMePleaseBot implements BotServiceProvider {
             return CardToPlay.of(getWeakestCardInHand(intel, vira));
         }
 
-        if (intel.getOpponentCard().isPresent()) {
-            TrucoCard opponentCard = intel.getOpponentCard().orElseThrow();
-            TrucoCard strongestCardInHand = getStrongestCardInHand(intel, vira);
-            TrucoCard weakestCardInHand = getWeakestCardInHand(intel, vira);
-
-            if (strongestCardInHand.compareValueTo(opponentCard, vira) > 0) {
-                if (opponentCard.relativeValue(vira) < RELATIVE_VALUE_THRESHOLD) {
-                    return CardToPlay.of(weakestCapableOfWin(opponentCard, vira, hand));
-                }
-                return CardToPlay.of(strongestCardInHand);
-            } else {
-                return CardToPlay.of(weakestCardInHand);
-            }
+        if (intel.getOpponentCard().isEmpty()) {
+            return CardToPlay.of(getStrongestCardInHand(intel, vira));
         }
-        return CardToPlay.of(getStrongestCardInHand(intel, vira));
+
+        TrucoCard opponentCard = intel.getOpponentCard().orElseThrow();
+        TrucoCard strongestCardInHand = getStrongestCardInHand(intel, vira);
+
+        if (strongestCardInHand.compareValueTo(opponentCard, vira) <= 0) {
+            return CardToPlay.of(getWeakestCardInHand(intel, vira));
+        }
+
+        if (opponentCard.relativeValue(vira) < RELATIVE_VALUE_THRESHOLD) {
+            return CardToPlay.of(
+                    weakestCapableOfWin(opponentCard, vira, hand)
+            );
+        }
+
+        return CardToPlay.of(strongestCardInHand);
     }
 
     private CardToPlay chooseCardSubsequentRound(GameIntel intel) {
