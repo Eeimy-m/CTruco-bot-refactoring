@@ -19,11 +19,11 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         if (intel.getOpponentScore() == MAO_DE_ONZE) {
             return true;
         }
-        int handPowerRank = getPowerRankFirstRound(
+        HandStrength handStrength = getPowerRankFirstRound(
                 intel.getCards(),
                 intel.getVira());
 
-        return handPowerRank >= 3;
+        return handStrength == HandStrength.GOOD || handStrength == HandStrength.EXCELLENT;
     }
 
     @Override
@@ -39,19 +39,19 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         }
 
         if (rounds.isEmpty()) {
-            int handPowerRank = getPowerRankFirstRound(hand, vira);
+            HandStrength handStrength = getPowerRankFirstRound(hand, vira);
 
-            return (handPowerRank == 4 || handPowerRank == 3);
+            return (handStrength == HandStrength.EXCELLENT || handStrength == HandStrength.GOOD);
         }
 
         if (rounds.get(0).equals(GameIntel.RoundResult.WON)) {
-            int handPowerRank = getPowerRankSecondRound(hand, vira);
-            return (handPowerRank < 3);
+            HandStrength handStrength = getPowerRankSecondRound(hand, vira);
+            return handStrength == HandStrength.WEAK || handStrength == HandStrength.REGULAR;
         }
 
         if (rounds.get(0).equals(GameIntel.RoundResult.DREW)) {
-            int handPowerRank = getPowerRankSecondRound(hand, vira);
-            return (handPowerRank > 3);
+            HandStrength handStrength = getPowerRankSecondRound(hand, vira);
+            return handStrength == HandStrength.EXCELLENT;
         }
 
         if (rounds.get(0).equals(GameIntel.RoundResult.LOST)) {
@@ -59,8 +59,8 @@ public class RefactorMePleaseBot implements BotServiceProvider {
                 return true;
             }
 
-            int handPowerRank = getPowerRankSecondRound(hand, vira);
-            return (handPowerRank >= 3);
+            HandStrength handStrength = getPowerRankSecondRound(hand, vira);
+            return handStrength == HandStrength.GOOD || handStrength == HandStrength.EXCELLENT;
         }
 
         return false;
@@ -145,26 +145,26 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         List<TrucoCard> hand = intel.getCards();
         TrucoCard vira = intel.getVira();
 
-        int handPowerRank = getPowerRankFirstRound(hand, vira);
+        HandStrength handStrength = getPowerRankFirstRound(hand, vira);
 
         if (isPair(intel)) return 0;
 
         if (!rounds.isEmpty()) {
             if (rounds.get(0).equals(GameIntel.RoundResult.WON)) {
-                handPowerRank = getPowerRankSecondRound(hand, vira);
-                return switch (handPowerRank) {
-                    case 4 -> 1;
-                    case 3 -> 0;
-                    default -> -1;
+                handStrength = getPowerRankSecondRound(hand, vira);
+                return switch (handStrength) {
+                    case EXCELLENT -> RaiseResponse.RAISE.getValue();
+                    case GOOD -> RaiseResponse.ACCEPT.getValue();
+                    default -> RaiseResponse.RUN.getValue();
                 };
             }
-            return -1;
+            return RaiseResponse.RUN.getValue();
         }
 
-        return switch (handPowerRank) {
-            case 4 -> 1;
-            case 3 -> 0;
-            default -> -1;
+        return switch (handStrength) {
+            case EXCELLENT -> RaiseResponse.RAISE.getValue();
+            case GOOD -> RaiseResponse.ACCEPT.getValue();
+            default -> RaiseResponse.RUN.getValue();
         };
     }
 
@@ -190,31 +190,31 @@ public class RefactorMePleaseBot implements BotServiceProvider {
     }
 
 
-    public int getPowerRankFirstRound(List<TrucoCard> hand, TrucoCard vira) {
+    public HandStrength getPowerRankFirstRound(List<TrucoCard> hand, TrucoCard vira) {
         int power = getHandPower(hand, vira);
 
         if (power >= 28 && power <= 36) {
-            return 4;
+            return HandStrength.EXCELLENT;
         } else if (power >= 20 && power <= 27) {
-            return 3;
+            return HandStrength.GOOD;
         } else if (power >= 13 && power <= 19) {
-            return 2;
+            return HandStrength.REGULAR;
         } else {
-            return 1;
+            return HandStrength.WEAK;
         }
     }
 
-    public int getPowerRankSecondRound(List<TrucoCard> hand, TrucoCard vira) {
+    public HandStrength getPowerRankSecondRound(List<TrucoCard> hand, TrucoCard vira) {
         int power = getHandPower(hand, vira);
 
         if (power >= 21 && power <= 25) {
-            return 4;
+            return HandStrength.EXCELLENT;
         } else if (power >= 16 && power <= 20) {
-            return 3;
+            return HandStrength.GOOD;
         } else if (power >= 11 && power <= 15) {
-            return 2;
+            return HandStrength.REGULAR;
         } else {
-            return 1;
+            return HandStrength.WEAK;
         }
     }
 
