@@ -13,17 +13,14 @@ public class RefactorMePleaseBot implements BotServiceProvider {
 
     @Override
     public boolean getMaoDeOnzeResponse(GameIntel intel) {
-        List<TrucoCard> hand = intel.getCards();
-        TrucoCard vira = intel.getVira();
-        int opponentScore = intel.getOpponentScore();
-
-        if (opponentScore == 11) {
+        if (intel.getOpponentScore() == 11) {
             return true;
         }
-        int handPowerRank = getPowerRankFirstRound(hand, vira);
+        int handPowerRank = getPowerRankFirstRound(
+                intel.getCards(),
+                intel.getVira());
 
         return handPowerRank >= 3;
-
     }
 
     @Override
@@ -143,7 +140,6 @@ public class RefactorMePleaseBot implements BotServiceProvider {
 
     @Override
     public int getRaiseResponse(GameIntel intel) {
-        boolean isFirstRound = intel.getRoundResults().isEmpty();
         List<GameIntel.RoundResult> rounds = intel.getRoundResults();
         List<TrucoCard> hand = intel.getCards();
         TrucoCard vira = intel.getVira();
@@ -152,7 +148,7 @@ public class RefactorMePleaseBot implements BotServiceProvider {
 
         if (isPair(intel)) return 0;
 
-        if (!isFirstRound) {
+        if (!rounds.isEmpty()) {
             if (rounds.get(0).equals(GameIntel.RoundResult.WON)) {
                 handPowerRank = getPowerRankSecondRound(hand, vira);
                 return switch (handPowerRank) {
