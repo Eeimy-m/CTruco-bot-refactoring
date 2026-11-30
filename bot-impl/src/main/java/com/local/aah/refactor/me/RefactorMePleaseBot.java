@@ -26,42 +26,19 @@ public class RefactorMePleaseBot implements BotServiceProvider {
         return handStrength == HandStrength.GOOD || handStrength == HandStrength.EXCELLENT;
     }
 
-    private boolean cannotRaise(GameIntel intel) {
-        return intel.getScore() == MAO_DE_ONZE ||
-                intel.getOpponentScore() == MAO_DE_ONZE ||
-                intel.getHandPoints() == MAX_HAND_POINTS;
-    }
-
     @Override
     public boolean decideIfRaises(GameIntel intel) {
-        List<GameIntel.RoundResult> rounds = intel.getRoundResults();
-        TrucoCard vira = intel.getVira();
-        List<TrucoCard> hand = intel.getCards();
-
         if (cannotRaise(intel)) {
             return false;
         }
 
-        if (rounds.isEmpty()) {
-            HandStrength handStrength = getPowerRankFirstRound(hand, vira);
+        List<GameIntel.RoundResult> rounds = intel.getRoundResults();
 
-            return (handStrength == HandStrength.EXCELLENT || handStrength == HandStrength.GOOD);
+        if (rounds.isEmpty()) {
+            return shouldRaiseOnFirstRound(intel);
         }
 
-        GameIntel.RoundResult firstRoundResult = rounds.get(0);
-
-        HandStrength handStrength = getPowerRankSecondRound(hand, vira);
-
-        return switch (firstRoundResult) {
-            case WON -> handStrength == HandStrength.WEAK ||
-                    handStrength == HandStrength.REGULAR;
-
-            case DREW -> handStrength == HandStrength.EXCELLENT;
-
-            case LOST -> hasCopasAndZap(hand, vira) ||
-                    handStrength == HandStrength.GOOD ||
-                    handStrength == HandStrength.EXCELLENT;
-        };
+        return shouldRaiseAfterFirstRound(intel, rounds.get(0));
     }
 
     @Override
@@ -256,6 +233,47 @@ public class RefactorMePleaseBot implements BotServiceProvider {
             }
         }
         return weakestCard;
+    }
+
+    private boolean cannotRaise(GameIntel intel) {
+        return intel.getScore() == MAO_DE_ONZE ||
+                intel.getOpponentScore() == MAO_DE_ONZE ||
+                intel.getHandPoints() == MAX_HAND_POINTS;
+    }
+
+    private boolean shouldRaiseOnFirstRound(GameIntel intel) {
+        HandStrength handStrength = getPowerRankFirstRound(
+                intel.getCards(),
+                intel.getVira()
+        );
+
+        return handStrength == HandStrength.EXCELLENT ||
+                handStrength == HandStrength.GOOD;
+    }
+
+    private boolean shouldRaiseAfterFirstRound(
+            GameIntel intel,
+            GameIntel.RoundResult firstRoundResult
+    ) {
+        List<TrucoCard> hand = intel.getCards();
+        TrucoCard vira = intel.getVira();
+
+        if (firstRoundResult == GameIntel.RoundResult.LOST &&
+                hasCopasAndZap(hand, vira)) {
+            return true;
+        }
+
+        HandStrength handStrength = getPowerRankSecondRound(hand, vira);
+
+        return switch (firstRoundResult) {
+            case WON -> handStrength == HandStrength.WEAK ||
+                    handStrength == HandStrength.REGULAR;
+
+            case DREW -> handStrength == HandStrength.EXCELLENT;
+
+            case LOST -> handStrength == HandStrength.GOOD ||
+                    handStrength == HandStrength.EXCELLENT;
+        };
     }
 
 }
