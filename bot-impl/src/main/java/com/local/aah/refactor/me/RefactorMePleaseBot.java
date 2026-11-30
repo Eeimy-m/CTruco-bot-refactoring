@@ -48,26 +48,20 @@ public class RefactorMePleaseBot implements BotServiceProvider {
             return (handStrength == HandStrength.EXCELLENT || handStrength == HandStrength.GOOD);
         }
 
-        if (rounds.get(0).equals(GameIntel.RoundResult.WON)) {
-            HandStrength handStrength = getPowerRankSecondRound(hand, vira);
-            return handStrength == HandStrength.WEAK || handStrength == HandStrength.REGULAR;
-        }
+        GameIntel.RoundResult firstRoundResult = rounds.get(0);
 
-        if (rounds.get(0).equals(GameIntel.RoundResult.DREW)) {
-            HandStrength handStrength = getPowerRankSecondRound(hand, vira);
-            return handStrength == HandStrength.EXCELLENT;
-        }
+        HandStrength handStrength = getPowerRankSecondRound(hand, vira);
 
-        if (rounds.get(0).equals(GameIntel.RoundResult.LOST)) {
-            if (hasCopasAndZap(hand, vira)) {
-                return true;
-            }
+        return switch (firstRoundResult) {
+            case WON -> handStrength == HandStrength.WEAK ||
+                    handStrength == HandStrength.REGULAR;
 
-            HandStrength handStrength = getPowerRankSecondRound(hand, vira);
-            return handStrength == HandStrength.GOOD || handStrength == HandStrength.EXCELLENT;
-        }
+            case DREW -> handStrength == HandStrength.EXCELLENT;
 
-        return false;
+            case LOST -> hasCopasAndZap(hand, vira) ||
+                    handStrength == HandStrength.GOOD ||
+                    handStrength == HandStrength.EXCELLENT;
+        };
     }
 
     @Override
@@ -117,11 +111,13 @@ public class RefactorMePleaseBot implements BotServiceProvider {
             return CardToPlay.of(getWeakestCardInHand(intel, vira));
         }
 
-        if (rounds.get(0).equals(GameIntel.RoundResult.DREW) || rounds.get(0).equals(GameIntel.RoundResult.LOST)) {
+        GameIntel.RoundResult firstRoundResult = rounds.get(0);
+
+        if (firstRoundResult == GameIntel.RoundResult.DREW || firstRoundResult == GameIntel.RoundResult.LOST) {
             return CardToPlay.of(getStrongestCardInHand(intel, vira));
         }
 
-        if (rounds.get(0).equals(GameIntel.RoundResult.WON)) {
+        if (firstRoundResult == GameIntel.RoundResult.WON) {
             TrucoCard strongestCardInHand = getStrongestCardInHand(intel, vira);
             TrucoCard weakestCardInHand = getWeakestCardInHand(intel, vira);
 
